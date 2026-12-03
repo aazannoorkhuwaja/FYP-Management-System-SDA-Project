@@ -140,12 +140,12 @@ public class PeerReviewFrame extends JFrame {
             JOptionPane.showMessageDialog(this, "Selected student not found.", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
-        PeerReview review = new PeerReview(reviewId, student, reviewee, Map.of(
-            "communication", comm,
-            "quality", quality,
-            "timeliness", time,
-            "rating", rating
-        ));
+        Map<String, Integer> scores = new java.util.HashMap<>();
+        scores.put("communication", comm);
+        scores.put("quality", quality);
+        scores.put("timeliness", time);
+        scores.put("rating", rating);
+        PeerReview review = new PeerReview(reviewId, student, reviewee, scores);
         review.submit();
         db.getPeerReviews().add(review);
         db.saveToFile();

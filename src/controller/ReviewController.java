@@ -34,7 +34,10 @@ public class ReviewController {
         }
 
         String reviewId = "PR" + System.currentTimeMillis();
-        PeerReview review = new PeerReview(reviewId, (Student) reviewer, (Student) reviewee, Map.of("rating", rating));
+        // HashMap (not Map.of) keeps this Java 8 compatible and inside the deserialization whitelist.
+        Map<String, Integer> scores = new java.util.HashMap<>();
+        scores.put("rating", rating);
+        PeerReview review = new PeerReview(reviewId, (Student) reviewer, (Student) reviewee, scores);
         review.submit();
         db.getPeerReviews().add(review);
         db.saveToFile();

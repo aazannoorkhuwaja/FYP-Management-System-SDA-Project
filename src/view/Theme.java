@@ -113,6 +113,13 @@ public class Theme {
     }
 
     public static void maximizeFrame(JFrame frame) {
+        // Give the window a sensible restored size first, so un-maximizing never hides the sidebar.
+        Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        int w = Math.min(Math.max(frame.getWidth(), 1180), screen.width);
+        int h = Math.min(Math.max(frame.getHeight(), 760), screen.height);
+        frame.setMinimumSize(new Dimension(Math.min(960, screen.width), Math.min(640, screen.height)));
+        frame.setSize(w, h);
+        frame.setLocationRelativeTo(null);
         frame.setExtendedState(JFrame.MAXIMIZED_BOTH);
     }
 

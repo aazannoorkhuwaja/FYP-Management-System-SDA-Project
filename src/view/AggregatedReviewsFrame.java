@@ -145,7 +145,7 @@ public class AggregatedReviewsFrame extends JFrame {
                 } else {
                     sb.append("  (Insufficient Data)\n");
                 }
-                sb.append("-".repeat(50)).append("\n");
+                sb.append("--------------------------------------------------").append("\n");
             }
         }
 

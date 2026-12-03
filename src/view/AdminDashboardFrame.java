@@ -85,12 +85,15 @@ public class AdminDashboardFrame extends JFrame {
         JLabel adminLabel = new JLabel("System Administrator");
         adminLabel.setFont(Theme.MONO_FONT);
         adminLabel.setForeground(Theme.FAST_BLUE);
-        headerPanel.add(adminLabel, BorderLayout.EAST);
 
         // Header Action: Refresh
         JButton refreshBtn = Theme.createOutlineButton("↻ Refresh");
         refreshBtn.addActionListener(e -> refreshStats());
-        headerPanel.add(refreshBtn, BorderLayout.CENTER);
+        JPanel headerActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 16, 0));
+        headerActions.setOpaque(false);
+        headerActions.add(adminLabel);
+        headerActions.add(refreshBtn);
+        headerPanel.add(headerActions, BorderLayout.EAST);
 
         contentPanel.add(headerPanel, BorderLayout.NORTH);
 

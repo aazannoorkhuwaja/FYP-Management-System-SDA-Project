@@ -61,7 +61,7 @@ public class LoginFrame extends JFrame {
         brandText.add(subtitleLabel);
         brandText.add(Box.createVerticalGlue());
 
-        JLabel footLabel = new JLabel("Blue and white academic workspace");
+        JLabel footLabel = new JLabel("FAST-NUCES · SDA Project");
         footLabel.setFont(Theme.MONO_FONT);
         footLabel.setForeground(new Color(166, 196, 230));
         footLabel.setAlignmentX(Component.LEFT_ALIGNMENT);

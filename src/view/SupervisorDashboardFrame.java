@@ -89,11 +89,14 @@ public class SupervisorDashboardFrame extends JFrame {
         capLabel = new JLabel("Capacity: " + supervisor.getCurrentGroups() + "/" + supervisor.getMaxGroups());
         capLabel.setFont(Theme.MONO_FONT);
         capLabel.setForeground(Theme.FAST_BLUE);
-        headerPanel.add(capLabel, BorderLayout.EAST);
         
         JButton refreshBtn = Theme.createOutlineButton("↻ Refresh");
         refreshBtn.addActionListener(e -> refreshData());
-        headerPanel.add(refreshBtn, BorderLayout.CENTER);
+        JPanel headerActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 16, 0));
+        headerActions.setOpaque(false);
+        headerActions.add(capLabel);
+        headerActions.add(refreshBtn);
+        headerPanel.add(headerActions, BorderLayout.EAST);
 
         contentPanel.add(headerPanel, BorderLayout.NORTH);
 

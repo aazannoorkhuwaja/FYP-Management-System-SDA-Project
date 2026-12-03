@@ -102,14 +102,17 @@ public class StudentDashboardFrame extends JFrame {
                 student.getGroup() != null ? "Group: " + student.getGroup().getGroupId() : "No Group");
         groupLabel.setFont(Theme.MONO_FONT);
         groupLabel.setForeground(Theme.FAST_BLUE);
-        headerPanel.add(groupLabel, BorderLayout.EAST);
 
         contentPanel.add(headerPanel, BorderLayout.NORTH);
 
         // Header Action: Refresh
         JButton refreshBtn = Theme.createOutlineButton("↻ Refresh");
         refreshBtn.addActionListener(e -> refreshStats());
-        headerPanel.add(refreshBtn, BorderLayout.CENTER);
+        JPanel headerActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 16, 0));
+        headerActions.setOpaque(false);
+        headerActions.add(groupLabel);
+        headerActions.add(refreshBtn);
+        headerPanel.add(headerActions, BorderLayout.EAST);
 
         // Scrollable Body
         bodyPanel = new JPanel();
