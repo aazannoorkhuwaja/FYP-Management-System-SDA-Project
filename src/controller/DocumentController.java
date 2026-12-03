@@ -3,10 +3,20 @@ package controller;
 import model.Database;
 import model.Document;
 import model.Notification;
-import java.util.List;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 public class DocumentController {
+    /** Uploaded files are copied here so they survive the original being moved or deleted. */
+    public static final String STORAGE_DIR = "data/documents";
+    public static final long MAX_FILE_BYTES = 50L * 1024 * 1024;
+
     private Database db;
 
     public DocumentController() {
@@ -37,6 +47,14 @@ public class DocumentController {
             return "Error: Group not found.";
         }
 
+        File source = new File(filePath.trim());
+        if (!source.isFile()) {
+            return "Error: File not found: " + filePath.trim();
+        }
+        if (source.length() > MAX_FILE_BYTES) {
+            return "Error: File is larger than 50 MB.";
+        }
+
         String normalizedId = groupId + "-" + fileName.trim().replaceAll("\\s+", "_");
         int version = 1;
         for (Document existing : db.getDocuments()) {
@@ -44,6 +62,18 @@ public class DocumentController {
                 version = Math.max(version, existing.getVersion() + 1);
             }
         }
+
+        // FR-13: keep an immutable copy of every version inside the application's data folder.
+        String ext = lower.substring(lower.lastIndexOf('.'));
+        File groupDir = new File(STORAGE_DIR, groupId.replaceAll("[^A-Za-z0-9_-]", "_"));
+        File stored = new File(groupDir, normalizedId.replaceAll("[^A-Za-z0-9_.-]", "_") + "_v" + version + ext);
+        try {
+            Files.createDirectories(groupDir.toPath());
+            Files.copy(source.toPath(), stored.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            return "Error: Could not store the file (" + e.getMessage() + ").";
+        }
+        filePath = stored.getPath();
 
         Document doc = new Document(normalizedId, groupId, fileName.trim(), description.trim(), filePath.trim());
         doc.setVersion(version);
@@ -77,6 +107,20 @@ public class DocumentController {
             }
         }
         return result;
+    }
+
+    /**
+     * FR-13: One entry per document, showing only its newest version.
+     */
+    public List<Document> getLatestDocumentsForGroup(String groupId) {
+        Map<String, Document> latest = new LinkedHashMap<>();
+        for (Document d : getAllDocumentsForGroup(groupId)) {
+            Document current = latest.get(d.getDocumentId());
+            if (current == null || d.getVersion() > current.getVersion()) {
+                latest.put(d.getDocumentId(), d);
+            }
+        }
+        return new ArrayList<>(latest.values());
     }
 
     public List<Document> getVersionHistory(String documentId) {

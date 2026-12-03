@@ -1,28 +1,35 @@
 package view;
 
 import controller.DocumentController;
-import model.Database;
 import model.Document;
 import model.ProjectGroup;
 import model.Student;
 
 import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.io.File;
+import java.text.SimpleDateFormat;
 import java.util.List;
 
 /**
- * Document List Frame refined with the shared FAST-NU theme.
+ * FR-13: Group documents with version history.
+ * Lists the newest version of each document and lets students upload new documents,
+ * upload a new version of an existing one, open the stored copy, and view history.
  */
 public class DocumentListFrame extends JFrame {
-    private Student student;
-    private JList<String> docList;
-    private DefaultListModel<String> docListModel;
+    private static final long serialVersionUID = 1L;
+    private static final SimpleDateFormat DATE_FMT = new SimpleDateFormat("dd MMM yyyy, HH:mm");
+
+    private final Student student;
+    private final DefaultTableModel tableModel;
+    private final JTable table;
+    private List<Document> rows;
 
     public DocumentListFrame(Student student) {
         this.student = student;
         setTitle("Document Management");
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        setLocationRelativeTo(null);
 
         JPanel panel = new JPanel(new BorderLayout(20, 20));
         panel.setBorder(BorderFactory.createEmptyBorder(24, 28, 28, 28));
@@ -33,82 +40,153 @@ public class DocumentListFrame extends JFrame {
         head.setForeground(Theme.TEXT);
         panel.add(head, BorderLayout.NORTH);
 
-        docListModel = new DefaultListModel<>();
-        docList = new JList<>(docListModel);
-        Theme.styleList(docList);
-        docList.setFont(Theme.MONO_FONT);
-        
-        loadDocuments();
-        JScrollPane scroll = new JScrollPane(docList);
+        tableModel = new DefaultTableModel(new String[] { "Document", "Version", "Uploaded", "Description" }, 0) {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        table = new JTable(tableModel);
+        Theme.styleTable(table);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.getColumnModel().getColumn(0).setPreferredWidth(220);
+        table.getColumnModel().getColumn(1).setMinWidth(90);
+        table.getColumnModel().getColumn(1).setPreferredWidth(90);
+        table.getColumnModel().getColumn(2).setPreferredWidth(150);
+        table.getColumnModel().getColumn(3).setPreferredWidth(260);
+
+        JScrollPane scroll = new JScrollPane(table);
         Theme.styleScrollPane(scroll);
         scroll.setBorder(BorderFactory.createLineBorder(Theme.BORDER, 1));
-        scroll.setPreferredSize(new Dimension(640, 280));
+        scroll.setPreferredSize(new Dimension(700, 280));
         panel.add(scroll, BorderLayout.CENTER);
 
         JPanel bottom = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
         bottom.setOpaque(false);
-        
+
         JButton refreshBtn = Theme.createOutlineButton("Refresh");
         refreshBtn.addActionListener(e -> loadDocuments());
         bottom.add(refreshBtn);
 
-        JButton viewVersionsBtn = Theme.createPrimaryButton("View Version History");
-        viewVersionsBtn.addActionListener(e -> viewVersions());
-        bottom.add(viewVersionsBtn);
-        
+        JButton historyBtn = Theme.createOutlineButton("Version History");
+        historyBtn.addActionListener(e -> viewVersions());
+        bottom.add(historyBtn);
+
+        JButton openBtn = Theme.createOutlineButton("Open");
+        openBtn.addActionListener(e -> openSelected());
+        bottom.add(openBtn);
+
+        JButton newVersionBtn = Theme.createOutlineButton("Upload New Version");
+        newVersionBtn.addActionListener(e -> {
+            Document selected = selectedDocument();
+            if (selected != null) {
+                showUpload(selected.getFileName());
+            }
+        });
+        bottom.add(newVersionBtn);
+
+        JButton uploadBtn = Theme.createPrimaryButton("Upload Document");
+        uploadBtn.addActionListener(e -> showUpload(null));
+        bottom.add(uploadBtn);
+
         panel.add(bottom, BorderLayout.SOUTH);
 
         add(panel);
+        loadDocuments();
         pack();
-        setMinimumSize(new Dimension(560, 400));
+        setMinimumSize(new Dimension(640, 420));
+        setLocationRelativeTo(null);
     }
 
     private void loadDocuments() {
-        docListModel.clear();
+        tableModel.setRowCount(0);
+        rows = null;
         ProjectGroup group = student.getGroup();
-        if (group == null) return;
-
-        DocumentController dc = new DocumentController();
-        List<Document> docs = dc.getDocumentsForGroup(group.getGroupId());
-        if (docs.isEmpty()) {
-            docListModel.addElement("No documents uploaded yet.");
+        if (group == null) {
+            tableModel.addRow(new Object[] { "Join or create a group to upload documents.", "", "", "" });
             return;
         }
-        for (Document doc : docs) {
-            docListModel.addElement(String.format("%-25s | v%-3d | %s", doc.getFileName(), doc.getVersion(), doc.getUploadDate()));
+        rows = new DocumentController().getLatestDocumentsForGroup(group.getGroupId());
+        if (rows.isEmpty()) {
+            tableModel.addRow(new Object[] { "No documents uploaded yet.", "", "", "" });
+            rows = null;
+            return;
+        }
+        for (Document doc : rows) {
+            tableModel.addRow(new Object[] { doc.getFileName(), "v" + doc.getVersion(),
+                    formatDate(doc), doc.getDescription() });
+        }
+    }
+
+    private static String formatDate(Document doc) {
+        return doc.getUploadDate() == null ? "—" : DATE_FMT.format(doc.getUploadDate());
+    }
+
+    private Document selectedDocument() {
+        int row = table.getSelectedRow();
+        if (rows == null || row < 0 || row >= rows.size()) {
+            JOptionPane.showMessageDialog(this, "Select a document first.", "No document selected",
+                    JOptionPane.INFORMATION_MESSAGE);
+            return null;
+        }
+        return rows.get(row);
+    }
+
+    private void showUpload(String presetName) {
+        if (student.getGroup() == null) {
+            JOptionPane.showMessageDialog(this, "Join or create a group before uploading documents.",
+                    "No group", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        DocumentUploadFrame upload = new DocumentUploadFrame(student, presetName);
+        upload.addWindowListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowClosed(java.awt.event.WindowEvent e) {
+                loadDocuments();
+            }
+        });
+        upload.setVisible(true);
+    }
+
+    private void openSelected() {
+        Document doc = selectedDocument();
+        if (doc != null) {
+            openFile(this, doc);
+        }
+    }
+
+    static void openFile(Component parent, Document doc) {
+        File file = new File(doc.getFilePath());
+        if (!file.isFile()) {
+            JOptionPane.showMessageDialog(parent, "The stored file is not available:\n" + file.getPath(),
+                    "File missing", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+        try {
+            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
+                Desktop.getDesktop().open(file);
+            } else {
+                JOptionPane.showMessageDialog(parent, "Stored at:\n" + file.getAbsolutePath(), doc.getFileName(),
+                        JOptionPane.INFORMATION_MESSAGE);
+            }
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(parent, "Could not open the file: " + ex.getMessage(), "Open failed",
+                    JOptionPane.ERROR_MESSAGE);
         }
     }
 
     private void viewVersions() {
-        String selected = docList.getSelectedValue();
-        if (selected == null || selected.contains("No documents")) {
-            JOptionPane.showMessageDialog(this, "Select a valid document first.", "Error", JOptionPane.ERROR_MESSAGE);
+        Document selected = selectedDocument();
+        if (selected == null) {
             return;
         }
-
-        String fileName = selected.split(" \\| ")[0].trim();
-        ProjectGroup group = student.getGroup();
-        if (group == null) return;
-
-        DocumentController dc = new DocumentController();
-        // FR-13: use getAllDocumentsForGroup to find ALL versions, not just latest
-        String documentId = null;
-        for (Document d : dc.getAllDocumentsForGroup(group.getGroupId())) {
-            if (d.getFileName().equals(fileName)) {
-                documentId = d.getDocumentId();
-                break;
-            }
-        }
-
-        if (documentId == null) {
-            JOptionPane.showMessageDialog(this, "Document history not found.", "Error", JOptionPane.ERROR_MESSAGE);
-            return;
-        }
-
-        List<Document> versions = dc.getVersionHistory(documentId);
-        StringBuilder history = new StringBuilder("Version History for " + fileName + ":\n\n");
+        List<Document> versions = new DocumentController().getVersionHistory(selected.getDocumentId());
+        StringBuilder history = new StringBuilder("Version history for " + selected.getFileName() + "\n\n");
         for (Document d : versions) {
-            history.append(String.format("v%d - Uploaded: %s\nPath: %s\n\n", d.getVersion(), d.getUploadDate(), d.getFilePath()));
+            history.append(String.format("v%d  —  %s%n  %s%n  %s%n%n", d.getVersion(), formatDate(d),
+                    d.getDescription(), d.getFilePath()));
         }
 
         JTextArea area = new JTextArea(history.toString());
@@ -116,9 +194,11 @@ public class DocumentListFrame extends JFrame {
         area.setFont(Theme.MONO_FONT);
         area.setEditable(false);
         JScrollPane scroll = new JScrollPane(area);
-        scroll.setPreferredSize(new Dimension(450, 300));
+        scroll.setPreferredSize(new Dimension(520, 300));
         Theme.styleScrollPane(scroll);
-        
-        JOptionPane.showMessageDialog(this, scroll, "History: " + fileName + " (" + versions.size() + " version(s))", JOptionPane.PLAIN_MESSAGE);
+
+        JOptionPane.showMessageDialog(this, scroll,
+                selected.getFileName() + " (" + versions.size() + " version" + (versions.size() == 1 ? "" : "s") + ")",
+                JOptionPane.PLAIN_MESSAGE);
     }
 }

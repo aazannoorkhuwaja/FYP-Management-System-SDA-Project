@@ -173,16 +173,41 @@ public class ProgressReviewFrame extends JFrame {
 
         panel.add(split, BorderLayout.CENTER);
 
+        JPanel docActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        docActions.setOpaque(false);
+        JButton openDocBtn = Theme.createOutlineButton("Open Document");
+        openDocBtn.addActionListener(e -> openSelectedDocument());
+        docActions.add(openDocBtn);
         if (supervisor != null) {
             JButton submitDocBtn = Theme.createPrimaryButton("Submit Document Feedback");
             submitDocBtn.addActionListener(e -> submitDocumentFeedback());
-            panel.add(submitDocBtn, BorderLayout.SOUTH);
+            docActions.add(submitDocBtn);
         }
+        panel.add(docActions, BorderLayout.SOUTH);
 
         docGroupCombo.addActionListener(e -> loadDocumentsForGroup());
         if (docGroupCombo.getItemCount() > 0) loadDocumentsForGroup();
 
         return panel;
+    }
+
+    /** FR-13/FR-15: let the reviewer open the exact stored version they are commenting on. */
+    private void openSelectedDocument() {
+        String selected = docList.getSelectedValue();
+        if (selected == null) {
+            JOptionPane.showMessageDialog(this, "Select a document first.", "No document selected",
+                    JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        String[] parts = selected.split(" \\| ");
+        String docId = parts[0].trim();
+        String version = parts.length > 1 ? parts[1].trim() : "";
+        for (Document d : Database.getInstance().getDocuments()) {
+            if (docId.equals(d.getDocumentId()) && version.equals("v" + d.getVersion())) {
+                DocumentListFrame.openFile(this, d);
+                return;
+            }
+        }
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────

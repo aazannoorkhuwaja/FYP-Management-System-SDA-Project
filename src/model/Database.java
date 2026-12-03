@@ -37,12 +37,29 @@ public class Database implements Serializable {
 
     public static Database getInstance() {
         if (instance == null) {
-            instance = loadFromFile();
+            instance = loadFromFile(FILE_PATH);
+            if (instance == null && new File(FILE_PATH).exists()) {
+                // NFR-04: fall back to the last good backup instead of silently starting empty.
+                instance = loadFromFile(FILE_PATH + ".bak");
+                preserveUnreadableFile();
+            }
             if (instance == null) {
                 instance = new Database();
             }
         }
         return instance;
+    }
+
+    /**
+     * Moves an unreadable database aside so the next save cannot overwrite it.
+     */
+    private static void preserveUnreadableFile() {
+        File bad = new File(FILE_PATH);
+        File kept = new File(FILE_PATH + ".unreadable-" + System.currentTimeMillis());
+        if (bad.renameTo(kept)) {
+            DiagnosticService.getInstance().warning("Database",
+                    "Could not read " + FILE_PATH + ". It was kept as " + kept.getName() + ".");
+        }
     }
 
     public void saveToFile() {
@@ -79,15 +96,15 @@ public class Database implements Serializable {
         }
     }
 
-    private static Database loadFromFile() {
+    private static Database loadFromFile(String path) {
         DiagnosticService diag = DiagnosticService.getInstance();
         long start = diag.startSpan("Database", "loadFromFile");
-        File file = new File(FILE_PATH);
+        File file = new File(path);
         if (!file.exists()) {
-            diag.warning("Database", "Persistence file not found: " + FILE_PATH);
+            diag.warning("Database", "Persistence file not found: " + path);
             return null;
         }
-        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(FILE_PATH)) {
+        try (ObjectInputStream ois = new ObjectInputStream(new FileInputStream(path)) {
             @Override
             protected Class<?> resolveClass(ObjectStreamClass desc) throws IOException, ClassNotFoundException {
                 String name = desc.getName();
@@ -259,8 +276,12 @@ public class Database implements Serializable {
         peerReviews.add(new PeerReview("PR01", s1, s2, prMap));
 
         // Documents
-        documents.add(new Document("D01", "G01", "Project_Charter.pdf", "Main project plan", "data/docs/charter.pdf"));
-        documents.add(new Document("D02", "G01", "Literature_Review.docx", "Initial research", "data/docs/lit_rev.docx"));
+        Document d1 = new Document("D01", "G01", "Project_Charter.pdf", "Main project plan", "data/docs/charter.pdf");
+        Document d2 = new Document("D02", "G01", "Literature_Review.docx", "Initial research", "data/docs/lit_rev.docx");
+        d1.upload();
+        d2.upload();
+        documents.add(d1);
+        documents.add(d2);
 
         // Progress Logs
         logs.add(new ProgressLog("L01", g1, 1, "Completed UI design", "Aazan worked on Backend, Munesh on Frontend", now));
