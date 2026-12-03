@@ -40,7 +40,7 @@ if [ "${SKIP_TESTS:-0}" != "1" ]; then
         if (cd "$WORK" && java -Djava.awt.headless=true -cp "$CP" "test.$t") > "build/$t.log" 2>&1 \
             && ! grep -q 'FAIL:' "build/$t.log" \
             && ! grep -Eq '[1-9][0-9]* FAILED' "build/$t.log"; then
-            echo "    PASS  $t ($(grep -c 'PASS' "build/$t.log") checks)"
+            echo "    PASS  $t ($(grep -cE '^[[:space:]]*PASS(:| )' "build/$t.log") checks)"
         else
             echo "    FAIL  $t (see build/$t.log)"
             grep -E 'FAIL' "build/$t.log" | head -5 | sed 's/^/          /'

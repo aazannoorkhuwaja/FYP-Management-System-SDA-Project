@@ -1,3 +1,5 @@
+> **Historical planning document.** Written before Assignment 3 was finished; the gaps listed here have since been implemented. For the current status see [Requirement coverage](README.md#requirement-coverage).
+
 # FYP Management Platform - Requirements Analysis
 
 ## From Previous Assignments Documentation
