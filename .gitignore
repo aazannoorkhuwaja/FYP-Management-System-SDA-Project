@@ -6,13 +6,14 @@
 # IDE files
 .claude/
 .codex/
-.github/
 .idea/
 *.iml
 .vscode/
 
 # Build artifacts
 bin/
+build/
+dist/
 out/
 target/
 *.class
@@ -22,6 +23,8 @@ logs/
 data/*.dat
 data/*.bak
 data/*.log
+data/*.unreadable-*
+data/documents/
 
 # Temporary reorganization scripts
 reorganize.sh

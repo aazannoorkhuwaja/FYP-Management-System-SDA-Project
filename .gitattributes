@@ -1,0 +1,4 @@
+# Keep GitHub's "Source code" downloads small: leave out videos, old drafts and archives.
+*.mp4 export-ignore
+backup-old/ export-ignore
+docs/legacy/ export-ignore
